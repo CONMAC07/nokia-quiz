@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#18364B">
+<title>NOKIA · Vaka quizi</title>
+<style>
+:root{--navy:#18364B;--deep:#0E2333;--teal:#087E83;--light:#DCE9EC;--mint:#9FD6D8;--mute:#9FB3C0;
+--A:#087E83;--B:#C9661A;--C:#6B5B95;--D:#B8322A;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--font);color:#fff;background:radial-gradient(120% 70% at 80% 0%,#1D4560 0%,var(--navy) 50%,var(--deep) 100%) fixed;
+display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:14px;white-space:nowrap}
+header .b{font-weight:900;letter-spacing:.2em;font-size:16px}
+header .b span{font-weight:600;letter-spacing:.03em;color:var(--mint);margin-left:8px}
+header .sp{flex:1}
+header .me{font-weight:700;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .sc{background:rgba(255,255,255,.12);border-radius:20px;padding:4px 12px;font-weight:800}
+main{flex:1;display:flex;flex-direction:column;padding:10px 18px 22px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+h1{font-size:54px;letter-spacing:.16em;font-weight:900}
+.bar{width:90px;height:5px;border-radius:3px;background:var(--teal)}
+.sub{color:var(--mint);font-size:16px}
+form{width:100%;max-width:380px;display:grid;gap:12px;margin-top:18px}
+label{font-size:13px;color:var(--mute);text-align:left;font-weight:700;letter-spacing:.06em}
+input{width:100%;font:700 22px var(--font);padding:14px 16px;border-radius:14px;border:2px solid rgba(159,214,216,.35);background:rgba(255,255,255,.08);color:#fff;text-align:center;outline:none}
+input:focus{border-color:var(--mint)}
+input.pin{letter-spacing:.3em;font-size:28px}
+button.go{font:800 20px var(--font);padding:16px;border-radius:14px;border:0;background:var(--teal);color:#fff;margin-top:6px;box-shadow:0 0 30px rgba(8,126,131,.5)}
+button.go:disabled{opacity:.5}
+.err{min-height:22px;color:#FFB37A;font-size:15px;font-weight:600}
+.big{font-size:30px;font-weight:800;line-height:1.2}
+.muted{color:var(--mute);font-size:16px;line-height:1.4}
+.ring{width:110px;height:110px;border-radius:50%;border:3px solid rgba(159,214,216,.25);border-top-color:var(--mint);animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.qn{font-size:14px;letter-spacing:.16em;font-weight:800;color:var(--mint);text-align:center;margin:4px 0 12px}
+.pad{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pad.tf{grid-template-columns:1fr}
+.pad button{border:0;border-radius:20px;color:#fff;font:900 64px var(--font);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18);transition:transform .08s}
+.pad.tf button{font-size:40px}
+.pad button:active{transform:scale(.96)}
+.c0{background:var(--A)}.c1{background:var(--B)}.c2{background:var(--C)}.c3{background:var(--D)}
+.chosen.t{width:auto;min-width:150px;padding:0 28px;font-size:40px}
+.chosen{width:150px;height:150px;border-radius:30px;display:grid;place-items:center;font-size:76px;font-weight:900;box-shadow:0 0 0 6px rgba(255,255,255,.2)}
+.res{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:80px;font-weight:900}
+.res.ok{background:#1E7F4F;box-shadow:0 0 50px rgba(30,127,79,.7)}
+.res.no{background:#B8322A;box-shadow:0 0 50px rgba(184,50,42,.6)}
+.res.none{background:rgba(255,255,255,.12)}
+.pts{font-size:42px;font-weight:900}
+.rank{font-size:20px;font-weight:700;background:rgba(255,255,255,.1);border-radius:30px;padding:10px 22px}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+.medal{font-size:90px;font-weight:900;color:var(--mint);line-height:1}
+.link{background:none;border:0;color:var(--mute);font:600 14px var(--font);text-decoration:underline;margin-top:10px}
+@media (max-width:380px){header .b span{display:none}}
+</style>
+</head>
+<body>
+<header><div class="b">NOKIA<span>Vaka quizi</span></div><div class="sp"></div><div class="me" id="me"></div><div class="sc" id="sc" style="display:none"></div></header>
+<main id="app"><div class="center"><div class="ring"></div><div class="muted">Bağlanıyor…</div></div></main>
+<script src="config.js"></script>
+<script src="net.js"></script>
+<script>
+'use strict';
+const LET = ['A', 'B', 'C', 'D'];
+const app = document.getElementById('app');
+const P = { pin: null, name: '', state: null, score: null, answered: {}, unsub: [] };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const html = h => { app.innerHTML = h; };
+
+function joinForm(msg) {
+  const q = new URLSearchParams(location.search).get('pin') || localStorage.getItem('nq-pin') || '';
+  html(`<div class="center"><h1>NOKIA</h1><div class="bar"></div><div class="sub">Vaka quizi · 10 Şubat 2011</div>
+    <form id="f" autocomplete="off"><label>OYUN PIN’İ</label><input class="pin" id="pin" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="0000">
+    <label>TAKMA AD</label><input id="nm" maxlength="16" placeholder="Ekranda görünecek ad" value="${esc(localStorage.getItem('nq-name') || '')}">
+    <button class="go" id="go">Katıl</button><div class="err" id="err">${esc(msg || '')}</div></form></div>`);
+  const f = document.getElementById('f');
+  if (q) setTimeout(() => document.getElementById('nm').focus(), 50);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const pin = document.getElementById('pin').value.trim(), name = document.getElementById('nm').value.trim().replace(/\s+/g, ' ');
+    const err = document.getElementById('err'), go = document.getElementById('go');
+    if (!/^\d{4}$/.test(pin)) return err.textContent = 'PIN dört haneli olmalı.';
+    if (name.length < 2) return err.textContent = 'Takma ad en az iki harf olmalı.';
+    go.disabled = true; go.textContent = 'Katılınıyor…';
+    try {
+      if (!(await NET.gameExists(pin))) { go.disabled = false; go.textContent = 'Katıl'; return err.textContent = 'Bu PIN ile açık oyun yok. Ekrandaki PIN’i kontrol edin.'; }
+      await NET.join(pin, name);
+      localStorage.setItem('nq-pin', pin); localStorage.setItem('nq-name', name);
+      enter(pin, name);
+    } catch (x) { go.disabled = false; go.textContent = 'Katıl'; err.textContent = 'Katılınamadı. Oyun başlamış olabilir ya da bağlantı yok.'; console.error(x); }
+  };
+}
+
+function enter(pin, name) {
+  P.unsub.forEach(u => u && u()); P.unsub = [];
+  P.pin = pin; P.name = name;
+  document.getElementById('me').textContent = name;
+  P.unsub.push(NET.onState(pin, st => { P.state = st; render(); }));
+  P.unsub.push(NET.onMyScore(pin, sc => { P.score = sc; drawScore(); if (P.state && ['reveal', 'board', 'end'].includes(P.state.phase)) render(); }));
+  let seen = false;
+  P.unsub.push(NET.onMe(pin, v => {
+    if (v) { seen = true; return; }
+    if (seen) { P.unsub.forEach(u => u && u()); P.unsub = []; document.getElementById('me').textContent = ''; joinForm('Ekrandan çıkarıldınız. Başka bir adla yeniden katılabilirsiniz.'); }
+  }));
+}
+function drawScore() {
+  const el = document.getElementById('sc');
+  if (P.score && P.score.total != null) { el.style.display = ''; el.textContent = P.score.total + ' puan'; } else el.style.display = 'none';
+}
+
+function render() {
+  const st = P.state;
+  if (!st) return html(`<div class="center"><div class="ring"></div><div class="big">Oyun kapandı</div><div class="muted">Sunucu ekranı oyunu bitirdi.</div><button class="link" onclick="leave()">Başka bir oyuna katıl</button></div>`);
+  const sc = P.score;
+  switch (st.phase) {
+    case 'lobby':
+      return html(`<div class="center"><div class="ring"></div><div class="big pop">Hazırsınız!</div><div class="muted">Adınız ekranda görünüyor.<br>Oyun başlayınca şıklar burada açılacak.</div><button class="link" onclick="leave()">Adı değiştir</button></div>`);
+    case 'intro':
+      return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="big pop">Ekrana bakın</div><div class="muted">Soruyu okuyun, şıklar birazdan açılacak.</div></div>`);
+    case 'question': {
+      const mine = P.answered[st.qk];
+      if (mine === 'x') return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="big">Cevabınız daha önce alındı</div><div class="muted">Sonuç birazdan ekranda.</div></div>`);
+      if (mine != null) return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="chosen c${st.tf ? (mine ? 3 : 0) : mine} ${st.tf ? 't' : ''} pop">${st.tf ? (mine ? 'Yanlış' : 'Doğru') : LET[mine]}</div><div class="big">Cevabınız alındı</div><div class="muted">Diğerleri bekleniyor…</div></div>`);
+      const labels = st.tf ? ['Doğru', 'Yanlış'] : LET.slice(0, st.n);
+      html(`<div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="pad ${st.tf ? 'tf' : ''}">${labels.map((l, k) => `<button class="c${st.tf ? (k ? 3 : 0) : k}" data-k="${k}">${l}</button>`).join('')}</div>`);
+      app.querySelectorAll('.pad button').forEach(b => b.onclick = () => pick(st, +b.dataset.k));
+      return;
+    }
+    case 'reveal':
+    case 'board': {
+      if (!sc || sc.a === undefined) return html(`<div class="center"><div class="ring"></div><div class="muted">Sonuç hesaplanıyor…</div></div>`);
+      const none = sc.a === -1, cls = none ? 'none' : sc.ok ? 'ok' : 'no';
+      return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="res ${cls} pop">${none ? '–' : sc.ok ? '✓' : '✕'}</div>
+        <div class="big">${none ? 'Süre doldu' : sc.ok ? 'Doğru!' : 'Yanlış'}</div>${sc.ok ? `<div class="pts pop">+${sc.pts}</div>` : ''}
+        <div class="rank">${sc.rank}. sıradasınız · ${sc.total} puan</div><div class="muted">${st.phase === 'reveal' ? 'Açıklama ekranda.' : 'Sıradaki soru geliyor.'}</div></div>`);
+    }
+    case 'end':
+      return html(`<div class="center"><div class="muted">Quiz bitti</div><div class="medal pop">${sc ? sc.rank + '.' : '–'}</div><div class="big">${sc ? sc.total + ' puan' : ''}</div>
+        <div class="muted">${sc ? `${sc.of} katılımcı arasında` : ''}<br>Katıldığınız için teşekkürler.</div></div>`);
+  }
+}
+async function pick(st, k) {
+  if (P.answered[st.qk] != null) return;
+  P.answered[st.qk] = k; buzz(30); render();
+  try { await NET.answer(P.pin, st.qk, k); }
+  catch (e) { if (/PERMISSION/i.test(String(e && (e.code || e.message)))) P.answered[st.qk] = 'x'; else delete P.answered[st.qk]; buzz([60, 60, 60]); render(); }
+}
+function leave() {
+  P.unsub.forEach(u => u && u()); P.unsub = []; P.state = null; P.score = null;
+  document.getElementById('me').textContent = ''; drawScore(); joinForm();
+}
+
+(async () => {
+  try { await NET.init(); }
+  catch (e) { return html(`<div class="center"><div class="big">Bağlantı kurulamadı</div><div class="muted">İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div></div>`); }
+  const urlPin = new URLSearchParams(location.search).get('pin'), pin = localStorage.getItem('nq-pin');
+  if (pin && (!urlPin || urlPin === pin)) {
+    try { const me = await NET.me(pin); if (me && me.name) return enter(pin, me.name); } catch (e) {}
+  }
+  joinForm();
+})();
+</script>
+</body>
+</html>
