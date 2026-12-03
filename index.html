@@ -54,6 +54,7 @@ button.go:disabled{opacity:.5}
 .pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
 .medal{font-size:90px;font-weight:900;color:var(--mint);line-height:1}
+.warn{max-width:340px;font-size:14px;line-height:1.4;color:#FFD2A8;background:rgba(255,179,122,.12);border:1px solid rgba(255,179,122,.35);border-radius:12px;padding:10px 14px}
 .link{background:none;border:0;color:var(--mute);font:600 14px var(--font);text-decoration:underline;margin-top:10px}
 @media (max-width:380px){header .b span{display:none}}
 </style>
@@ -71,6 +72,42 @@ const P = { pin: null, name: '', state: null, score: null, answered: {}, unsub: 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 const html = h => { app.innerHTML = h; };
+
+/* ---------- sayfadan ayrılma (kopya önlemi) ----------
+   Soru ekrandayken (giriş + soru) öğrenci cevap vermeden sayfadan
+   TOL ms'den uzun ayrı kalırsa o soru kilitlenir ve yanlış sayılır.
+   Ayrılma anı localStorage'a yazılır: sayfa yenilense de hesaplanır. */
+const TOL = 3000, HK = () => 'nq-hid:' + NET.uid;
+const readHid = () => { try { return JSON.parse(localStorage.getItem(HK()) || 'null'); } catch (e) { return null; } };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (P.pin && !readHid()) localStorage.setItem(HK(), JSON.stringify({ pin: P.pin, at: NET.now() })); }
+  else if (checkLeft()) render(); else wake();
+});
+function checkLeft() {
+  if (document.hidden) return false;
+  const h = readHid(); if (!h) return false;
+  if (!P.pin || !P.state) return false;               /* durum henüz gelmedi: sonra bakılır */
+  localStorage.removeItem(HK());
+  const st = P.state;
+  if (h.pin !== P.pin || !['intro', 'question'].includes(st.phase)) return false;
+  const qk = 'q' + st.i;
+  if (P.answered[qk] != null) return false;
+  const shown = st.shown || (st.start ? st.start - 3000 : NET.now());
+  const away = NET.now() - Math.max(h.at, shown);
+  if (away <= TOL) return false;
+  P.answered[qk] = 'L'; buzz([80, 60, 80]);
+  NET.markLeft(P.pin, qk, Math.round(away / 1000)).catch(e => console.error(e));
+  return true;
+}
+/* soru sırasında ekranın kendiliğinden kararmasını önler (kararma da "ayrılma" sayılır) */
+let WL = null;
+async function wake() {
+  const want = !!P.pin && !!P.state && P.state.phase !== 'end' && !document.hidden;
+  try {
+    if (want && !WL && navigator.wakeLock) { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); }
+    else if (!want && WL) { const w = WL; WL = null; await w.release(); }
+  } catch (e) { WL = null; }
+}
 
 function joinForm(msg) {
   const q = new URLSearchParams(location.search).get('pin') || localStorage.getItem('nq-pin') || '';
@@ -101,7 +138,7 @@ function enter(pin, name) {
   P.unsub.forEach(u => u && u()); P.unsub = [];
   P.pin = pin; P.name = name;
   document.getElementById('me').textContent = name;
-  P.unsub.push(NET.onState(pin, st => { P.state = st; render(); }));
+  P.unsub.push(NET.onState(pin, st => { P.state = st; checkLeft(); render(); }));
   P.unsub.push(NET.onMyScore(pin, sc => { P.score = sc; drawScore(); if (P.state && ['reveal', 'board', 'end'].includes(P.state.phase)) render(); }));
   let seen = false;
   P.unsub.push(NET.onMe(pin, v => {
@@ -115,17 +152,18 @@ function drawScore() {
 }
 
 function render() {
-  clearTimeout(P.tmo);
+  clearTimeout(P.tmo); wake();
   const st = P.state;
   if (!st) return html(`<div class="center"><div class="ring"></div><div class="big">Oyun kapandı</div><div class="muted">Sunucu ekranı oyunu bitirdi.</div><button class="link" onclick="leave()">Başka bir oyuna katıl</button></div>`);
   const sc = P.score;
   switch (st.phase) {
     case 'lobby':
-      return html(`<div class="center"><div class="ring"></div><div class="big pop">Hazırsınız!</div><div class="muted">Adınız ekranda görünüyor.<br>Oyun başlayınca şıklar burada açılacak.</div><button class="link" onclick="leave()">Adı değiştir</button></div>`);
+      return html(`<div class="center"><div class="ring"></div><div class="big pop">Hazırsınız!</div><div class="muted">Adınız ekranda görünüyor.<br>Oyun başlayınca şıklar burada açılacak.</div><div class="warn">Soru açıkken başka uygulamaya ya da sekmeye geçmeyin; o sorunuz yanlış sayılır. Telefon ekranınız açık kalsın.</div><button class="link" onclick="leave()">Adı değiştir</button></div>`);
     case 'intro':
-      return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="big pop">Ekrana bakın</div><div class="muted">Soruyu okuyun, şıklar birazdan açılacak.</div></div>`);
+      return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="big pop">Ekrana bakın</div><div class="muted">Soruyu okuyun, şıklar birazdan açılacak.</div>${P.answered['q' + st.i] === 'L' ? '' : '<div class="warn">Bu sayfada kalın.</div>'}</div>`);
     case 'question': {
       const mine = P.answered[st.qk];
+      if (mine === 'L') return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="res no pop">✕</div><div class="big">Sayfadan ayrıldınız</div><div class="muted">Soru açıkken başka bir uygulamaya ya da sekmeye geçtiniz.<br>Bu soru yanlış sayılacak.</div></div>`);
       if (mine === 'x') return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="big">Cevabınız daha önce alındı</div><div class="muted">Sonuç birazdan ekranda.</div></div>`);
       if (mine != null) return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="chosen c${st.tf ? (mine ? 3 : 0) : mine} ${st.tf ? 't' : ''} pop">${st.tf ? (mine ? 'Yanlış' : 'Doğru') : LET[mine]}</div><div class="big">Cevabınız alındı</div><div class="muted">Diğerleri bekleniyor…</div></div>`);
       const labels = st.tf ? ['Doğru', 'Yanlış'] : LET.slice(0, st.n);
@@ -140,6 +178,7 @@ function render() {
     case 'reveal':
     case 'board': {
       if (!sc || sc.a === undefined) return html(`<div class="center"><div class="ring"></div><div class="muted">Sonuç hesaplanıyor…</div></div>`);
+      if (sc.left) return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="res no pop">✕</div><div class="big">Sayfadan ayrıldınız</div><div class="muted">Bu soru yanlış sayıldı.</div><div class="rank">${sc.rank}. sıradasınız · ${sc.total} puan</div></div>`);
       const none = sc.a === -1, cls = none ? 'none' : sc.ok ? 'ok' : 'no';
       return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="res ${cls} pop">${none ? '–' : sc.ok ? '✓' : '✕'}</div>
         <div class="big">${none ? 'Cevap verilmedi' : sc.ok ? 'Doğru!' : 'Yanlış'}</div>${sc.ok ? `<div class="pts pop">+${sc.pts}</div>` : ''}
