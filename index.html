@@ -142,7 +142,7 @@ function render() {
       if (!sc || sc.a === undefined) return html(`<div class="center"><div class="ring"></div><div class="muted">Sonuç hesaplanıyor…</div></div>`);
       const none = sc.a === -1, cls = none ? 'none' : sc.ok ? 'ok' : 'no';
       return html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="res ${cls} pop">${none ? '–' : sc.ok ? '✓' : '✕'}</div>
-        <div class="big">${none ? 'Süre doldu' : sc.ok ? 'Doğru!' : 'Yanlış'}</div>${sc.ok ? `<div class="pts pop">+${sc.pts}</div>` : ''}
+        <div class="big">${none ? 'Cevap verilmedi' : sc.ok ? 'Doğru!' : 'Yanlış'}</div>${sc.ok ? `<div class="pts pop">+${sc.pts}</div>` : ''}
         <div class="rank">${sc.rank}. sıradasınız · ${sc.total} puan</div><div class="muted">${st.phase === 'reveal' ? 'Açıklama ekranda.' : 'Sıradaki soru geliyor.'}</div></div>`);
     }
     case 'end':
