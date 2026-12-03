@@ -8,6 +8,7 @@
      state              {phase, i, qk, n, start, dur, total}
      players/<uid>      {name, at}
      answers/<qk>/<uid> {a, t}
+     left/<qk>/<uid>    {s, t}   soru açıkken sayfadan ayrıldı (s: saniye)
      scores/<uid>       {total, rank, ok, pts, a}
    ========================================================= */
 'use strict';
@@ -102,6 +103,7 @@ const NET = (() => {
   const kick = (pin, id) => set(g(pin, 'players/' + id), null);
   const onPlayers = (pin, cb) => watch(g(pin, 'players'), v => cb(v || {}));
   const onAnswers = (pin, qk, cb) => watch(g(pin, 'answers/' + qk), v => cb(v || {}));
+  const onLeft = (pin, cb) => watch(g(pin, 'left'), v => cb(v || {}));
   const removeGame = pin => set(g(pin), null);
 
   /* ---------- telefon ---------- */
@@ -115,8 +117,9 @@ const NET = (() => {
     const t = mode === 'firebase' ? fb.serverTimestamp() : now();
     return set(g(pin, 'answers/' + qk + '/' + uid), { a, t });
   }
+  const markLeft = (pin, qk, s) => set(g(pin, 'left/' + qk + '/' + uid), { s, t: mode === 'firebase' ? fb.serverTimestamp() : now() });
 
   return { init, now, get mode() { return mode; }, get uid() { return uid; },
-    hostCreate, setState, setScores, kick, onPlayers, onAnswers, removeGame,
-    gameExists, join, me, onMe, onState, onMyScore, answer };
+    hostCreate, setState, setScores, kick, onPlayers, onAnswers, onLeft, removeGame,
+    gameExists, join, me, onMe, onState, onMyScore, answer, markLeft };
 })();
