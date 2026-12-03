@@ -28,6 +28,7 @@ label{font-size:13px;color:var(--mute);text-align:left;font-weight:700;letter-sp
 input{width:100%;font:700 22px var(--font);padding:14px 16px;border-radius:14px;border:2px solid rgba(159,214,216,.35);background:rgba(255,255,255,.08);color:#fff;text-align:center;outline:none}
 input:focus{border-color:var(--mint)}
 input.pin{letter-spacing:.3em;font-size:28px}
+input.pin::placeholder{letter-spacing:.02em;font-size:20px}
 button.go{font:800 20px var(--font);padding:16px;border-radius:14px;border:0;background:var(--teal);color:#fff;margin-top:6px;box-shadow:0 0 30px rgba(8,126,131,.5)}
 button.go:disabled{opacity:.5}
 .err{min-height:22px;color:#FFB37A;font-size:15px;font-weight:600}
@@ -74,7 +75,8 @@ const html = h => { app.innerHTML = h; };
 function joinForm(msg) {
   const q = new URLSearchParams(location.search).get('pin') || localStorage.getItem('nq-pin') || '';
   html(`<div class="center"><h1>NOKIA</h1><div class="bar"></div><div class="sub">Vaka quizi · 10 Şubat 2011</div>
-    <form id="f" autocomplete="off"><label>OYUN PIN’İ</label><input class="pin" id="pin" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="0000">
+    <form id="f" autocomplete="off"><label>OYUN PIN’İ</label><input class="pin" id="pin" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="Ekrandaki PIN">
+    <div class="muted" style="font-size:13px;margin-top:-4px">Dört haneli PIN, projeksiyonda karekodun altında yazar.</div>
     <label>TAKMA AD</label><input id="nm" maxlength="16" placeholder="Ekranda görünecek ad" value="${esc(localStorage.getItem('nq-name') || '')}">
     <button class="go" id="go">Katıl</button><div class="err" id="err">${esc(msg || '')}</div></form></div>`);
   const f = document.getElementById('f');
@@ -113,6 +115,7 @@ function drawScore() {
 }
 
 function render() {
+  clearTimeout(P.tmo);
   const st = P.state;
   if (!st) return html(`<div class="center"><div class="ring"></div><div class="big">Oyun kapandı</div><div class="muted">Sunucu ekranı oyunu bitirdi.</div><button class="link" onclick="leave()">Başka bir oyuna katıl</button></div>`);
   const sc = P.score;
@@ -128,6 +131,10 @@ function render() {
       const labels = st.tf ? ['Doğru', 'Yanlış'] : LET.slice(0, st.n);
       html(`<div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="pad ${st.tf ? 'tf' : ''}">${labels.map((l, k) => `<button class="c${st.tf ? (k ? 3 : 0) : k}" data-k="${k}">${l}</button>`).join('')}</div>`);
       app.querySelectorAll('.pad button').forEach(b => b.onclick = () => pick(st, +b.dataset.k));
+      /* süre dolunca düğmeleri kapat (sunucu saatine göre) */
+      const left = st.start + st.dur * 1000 - NET.now();
+      const over = () => { if (P.state === st && P.answered[st.qk] == null) html(`<div class="center"><div class="qn">SORU ${st.i + 1} / ${st.total}</div><div class="big">Süre doldu</div><div class="muted">Sonuç birazdan ekranda.</div></div>`); };
+      if (left <= 0) over(); else P.tmo = setTimeout(over, left);
       return;
     }
     case 'reveal':
